@@ -81,6 +81,23 @@ h1,h2,h3{margin:0;line-height:1.2}
 @keyframes pulse{50%{opacity:.7}}
 .cs-interim{min-height:20px;font-style:italic;color:var(--muted);font-size:14px}
 .cs-prev{border-left:3px solid var(--line);padding:4px 10px;font-size:14px}
+.tc-chip{display:inline-block;padding:2px 8px;border-radius:999px;font-size:12px;font-weight:700;white-space:nowrap}
+.tc-btn{display:flex;flex-direction:column;align-items:center;gap:2px;justify-content:center}
+.tc-btn small.tc-l{font-size:10px;color:var(--muted);letter-spacing:.04em}
+.tc-verif{display:inline-block;padding:2px 8px;border-radius:999px;font-size:12px;font-weight:700;border:2px dashed var(--warn,#a35b00);color:var(--warn,#a35b00);white-space:nowrap}
+.tc-seg{display:inline-flex;gap:2px}
+.tc-seg button{width:32px;height:34px;border:1px solid var(--line);background:var(--surface-2);border-radius:7px;font-weight:700;color:var(--muted);font:inherit;font-weight:700}
+.tc-seg button.on{background:var(--accent);border-color:var(--accent);color:var(--on-accent,#fff)}
+.tc-grid td,.tc-grid th{vertical-align:middle}
+.tc-grid tr.tc-focus td{background:var(--accent-soft)}
+.tc-grid .tc-force,.tc-grid .tc-special{width:auto;min-width:96px;padding:6px}
+.tc-box{border:1px solid var(--line);border-radius:12px;padding:10px 12px 4px;margin:0 0 12px;background:var(--surface-2)}
+.tc-dots{display:flex;gap:3px;justify-content:center;margin-top:3px}
+.tc-dot{width:12px;height:12px;border-radius:50%;display:inline-block}
+.tc-dot.empty{border:2px dashed var(--line)}
+.cell.lv-bleu input{box-shadow:inset 5px 0 #2563eb}.cell.lv-vert input{box-shadow:inset 5px 0 #15803d}.cell.lv-jaune input{box-shadow:inset 5px 0 #facc15}.cell.lv-orange input{box-shadow:inset 5px 0 #ea580c}
+.eel th{vertical-align:bottom}
+.eel-copy{display:block;padding:2px 6px;margin-top:4px;font-size:12px}
 .tag.nc{background:var(--neutral-soft,#eee);color:var(--muted);font-weight:700}
 .tag.nc.st{background:var(--warn-soft,#fdf0dc);color:var(--warn,#a35b00)}
 .nc-box{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:12px}
@@ -317,6 +334,7 @@ table.plain{border-collapse:collapse;width:100%;background:var(--surface);border
 .mback{position:fixed;inset:0;background:rgb(10 14 22/.45);display:grid;place-items:center;padding:16px;z-index:50;animation:fade .15s}
 .modal{background:var(--surface);color:var(--text);border-radius:16px;width:min(560px,100%);max-height:calc(100dvh - 32px);display:flex;flex-direction:column;box-shadow:0 20px 60px rgb(0 0 0/.3)}
 .modal.wide{width:min(860px,100%)}
+.modal.xwide{width:min(1140px,100%)}
 .modal>header{display:flex;align-items:center;padding:12px 8px 8px 18px;border-bottom:1px solid var(--line)}
 .modal>header h2{flex:1;font-size:18px}
 .mbody{padding:16px 18px;overflow:auto}
@@ -476,7 +494,8 @@ let S;
 const defaultState = () => ({
   version: 1,
   settings: { teacher: '', school: '', year: '', scale: 20, pass: 50, absZero: false, skipWeekend: true, theme: 'auto', lastBackup: null,
-    bulletinScale: 20, drawNoRepeat: true, drawSkipAbsent: true, daccePeriods: defaultDaccePeriods(), periods: defaultPeriods(), icons: defaultIcons(), cpc: defaultCpc() },
+    bulletinScale: 20, drawNoRepeat: true, drawSkipAbsent: true, daccePeriods: defaultDaccePeriods(), periods: defaultPeriods(), icons: defaultIcons(), cpc: defaultCpc(),
+    tcFrom: 1, tcPart: 'u4', tcCrit: defaultTcCrit() },
   classes: [],
   ui: { view: 'class', classId: null, tab: 'eleves', studentId: null, attDate: null, gradeCat: '', gradePeriod: '', partPeriod: '', dacceStudent: '', dacceType: '' }
 });
@@ -528,6 +547,29 @@ function defaultIcons() {
     { icon: '🙁', label: 'Insuffisant', pct: 25 }
   ];
 }
+// ---------- Tronc commun (cours EPC = CPC) : unités, critères, couleurs ----------
+const TC_TYPES = { somm: 'Évaluation sommative', form: 'Évaluation formative', devoir: 'Devoir', note: 'Note' };
+const TC_SHORT = { somm: 'Sommative', form: 'Formative', devoir: 'Devoir', note: 'Note' };
+const TC_UNITS = { U1: "Construire une pensée autonome et critique", U2: "Se connaitre soi-même et s'ouvrir à l'autre", U3: "Construire la citoyenneté dans l'égalité en dignité et en droits", U4: "S'engager dans la vie sociale et l'espace démocratique" };
+function defaultTcCrit() {
+  return {
+    U1: ['Pertinence du questionnement philosophique', 'Cohérence du raisonnement', 'Qualité de la prise de position argumentée', 'Qualité de la communication'],
+    U2: ['Affects, besoins, désirs, limites', 'Intimité, consentement, sécurité', 'Ouverture à la pluralité', 'Communication réflexive et respectueuse'],
+    U3: ['Repères démocratiques', 'Analyse droits, pouvoirs, information', 'Jugement critique face aux abus', 'Communication citoyenne'],
+    U4: ['Participation au cadre du débat', 'Informations pertinentes', "Proposition d'action, coopération", 'Communication et posture coopérative']
+  };
+}
+const TC_COLORS = { bleu: { l: 'Bleu', bg: '#2563eb', fg: '#fff' }, vert: { l: 'Vert', bg: '#15803d', fg: '#fff' }, jaune: { l: 'Jaune', bg: '#facc15', fg: '#3b2f00' }, orange: { l: 'Orange', bg: '#ea580c', fg: '#fff' } };
+const TC_RANK = { bleu: 4, vert: 3, jaune: 2, orange: 1 };
+const LV = { A: 4, B: 3, C: 2, D: 1 };
+const LEVEL_SCALES = { abcd: 'A-B-C-D', color: 'Bleu-Vert-Jaune-Orange', pct: '0 à 100' };
+const PART_MODES = { u4: 'Traces pour l’U4 (propose un niveau pour C1 et C4, seulement au bénéfice de l’élève)', note: 'Tâche de type « Note » (la note sur 20 est exportée telle quelle)', somm: 'Sommative telle quelle (couleur selon la note de participation)' };
+// Période d'une colonne d'après une liste de périodes (sans dépendre de l'état chargé)
+function periodIndexIn(col, periods) {
+  if (Number.isInteger(col.period) && col.period >= 0 && col.period < periods.length) return col.period;
+  const i = periods.findIndex(p => p.end && (col.date || '') <= p.end);
+  return i < 0 ? periods.length - 1 : i;
+}
 function normalize(st) {
   const d = defaultState();
   st = st && typeof st === 'object' ? st : d;
@@ -539,6 +581,17 @@ function normalize(st) {
   // remplace les anciennes dates par défaut (reprises du Journal CPC) par celles du guide officiel
   if (!Array.isArray(dp) || dp.length !== 3 || (/-11-07$/.test(dp[0].au) && /-03-06$/.test(dp[1].au) && /-06-30$/.test(dp[2].au))) st.settings.daccePeriods = defaultDaccePeriods();
   st.ui = { ...d.ui, ...(st.ui || {}) };
+  // Tronc commun : réglages (les anciennes sauvegardes reçoivent les valeurs par défaut, rien n'est effacé)
+  if (!PART_MODES[st.settings.tcPart]) st.settings.tcPart = 'u4';
+  if (!Number.isInteger(+st.settings.tcFrom) || +st.settings.tcFrom < 0) st.settings.tcFrom = 1; else st.settings.tcFrom = +st.settings.tcFrom;
+  { const dc = defaultTcCrit(), cur = st.settings.tcCrit && typeof st.settings.tcCrit === 'object' ? st.settings.tcCrit : {};
+    st.settings.tcCrit = Object.fromEntries(Object.keys(dc).map(u => [u, dc[u].map((x, k) => (Array.isArray(cur[u]) && typeof cur[u][k] === 'string' && cur[u][k].trim()) ? cur[u][k] : x)])); }
+  // Dates des périodes 2026-2027 (une seule fois) : P2 jusqu'au 19/02/2027, P3 jusqu'au 02/07/2027
+  if (!st.settings.tcPerMig) {
+    const P = st.settings.periods;
+    if (P.length === 3 && P[1].end >= '2027-01-01' && P[1].end <= '2027-06-30') { P[1].end = '2027-02-19'; P[2].end = '2027-07-02'; }
+    st.settings.tcPerMig = 1;
+  }
   st.classes = Array.isArray(st.classes) ? st.classes : [];
   st.pendingAR = Array.isArray(st.pendingAR) ? st.pendingAR : [];
   for (const c of st.classes) {
@@ -548,6 +601,12 @@ function normalize(st) {
     if (!c.cpc.userSet) c.cpc.enabled = true; // participation dans toutes les classes, sauf si désactivée dans « Modifier »
     c.drawn ||= [];
     if (!SEMESTERS[c.semester]) c.semester = 'year'; // anciennes sauvegardes : toute l'année
+    // Tronc commun : activé d'office pour les classes de 1re (1A…1J), une seule fois ; ensuite c'est la case de la classe qui décide
+    if (typeof c.tc !== 'boolean') c.tc = !/option/i.test(c.name || '') && /^\s*1/.test(c.name || '');
+    // Pages de garde et tenue du classeur → formatives (périodes du tronc commun, colonnes pas encore classées)
+    if (c.tc) for (const col of c.columns) {
+      if (col.tcType === undefined && /page[s]?\s+de\s+garde|tenue\s+du\s+classeur|tenue\s+de\s+classeur|\bclasseur\b/i.test(col.title || '') && periodIndexIn(col, st.settings.periods) >= st.settings.tcFrom) col.tcType = 'form';
+    }
     for (const s of c.students) {
       s.files ||= [];
       if (s.nc && typeof s.nc === 'object') { for (const k of Object.keys(s.nc)) if (!s.nc[k] || !/^\d$/.test(k)) delete s.nc[k]; if (!Object.keys(s.nc).length) delete s.nc; } else delete s.nc;
@@ -588,7 +647,7 @@ document.addEventListener('visibilitychange', () => {
 });
 window.addEventListener('pagehide', () => { if (saveTimer) flush(); });
 
-const APP_VERSION = '35';
+const APP_VERSION = '36';
 const cls = () => S.classes.find(c => c.id === S.ui.classId);
 // Ordre des classes : 1re puis 2e, par lettre (1C, 1D, 1F… 2A, 2B…), les groupes d'option à la fin
 const isOption = c => /option/i.test(c.name || '');
@@ -698,6 +757,78 @@ function cpcNote(c, sid, i) {
   return v.length ? Math.round(v.reduce((a, b) => a + b, 0) / v.length * 10) / 10 : clampNote(Number(S.settings.cpc.base) || 0);
 }
 const cpcOn = c => !!c?.cpc?.enabled;
+// Tronc commun actif pour cette classe et cette période ?
+const tcOn = (c, i) => !!c?.tc && i >= (Number(S.settings.tcFrom) || 0);
+const tcCrit = unit => S.settings.tcCrit?.[unit] || defaultTcCrit()[unit] || ['Critère 1', 'Critère 2', 'Critère 3', 'Communication'];
+// Type École en ligne d'une colonne (une ancienne colonne chiffrée = « Note », un OK/non remis = « Devoir »)
+const tcTypeOf = col => col.tcType || (col.type === 'grid' ? 'somm' : col.type === 'level' ? 'form' : col.type === 'check' ? 'devoir' : 'note');
+// Couleur d'une sommative d'après la grille A/B/C/D (règle officielle)
+function tcCompute(g) {
+  if (!g || typeof g !== 'object') return null;
+  const v = k => LV[g[k]] || 0, inc = [v('c1'), v('c2'), v('c3')], c4 = v('c4');
+  if (inc.some(x => !x)) return inc.some(Boolean) || c4 ? 'incomplet' : null;
+  const nB = inc.filter(x => x >= 3).length, nC = inc.filter(x => x === 2).length, nD = inc.filter(x => x === 1).length;
+  if (inc.includes(4) && nB === 3 && (!c4 || c4 >= 3)) return 'bleu';
+  if (nB === 3 && (!c4 || c4 >= 2)) return 'vert';
+  if (nC === 1 && nD === 0) return 'jaune';
+  if (nC + nD >= 2) return 'orange';
+  return 'verif'; // cas non prévu par la règle (ex. un seul D) : à vous de choisir
+}
+const partLevel = n => n >= 16 ? 'A' : n >= 13 ? 'B' : n >= 10 ? 'C' : 'D';
+const partColor = n => n >= 16 ? 'bleu' : n >= 13 ? 'vert' : n >= 10 ? 'jaune' : 'orange';
+const betterLv = (a, b) => (LV[b] || 0) > (LV[a] || 0) ? b : a;
+function tcResult(c, col, sid) {
+  const g = c.grades[col.id]?.[sid], i = colPeriod(col);
+  if (ncOf(c, sid, i)) return { nc: true };
+  if (typeof g === 'string') return { special: g };
+  let auto = tcCompute(g), boost = '';
+  // Participation (mode « traces pour l'U4 ») : peut relever C1 et C4 d'une sommative U4, jamais les baisser
+  if (S.settings.tcPart === 'u4' && col.unit === 'U4' && cpcOn(c) && g) {
+    const pl = partLevel(cpcNote(c, sid, i)), a2 = tcCompute({ ...g, c1: betterLv(g.c1, pl), c4: g.c4 ? betterLv(g.c4, pl) : '' });
+    if ((TC_RANK[a2] || 0) > (TC_RANK[auto] || 0)) { auto = a2; boost = pl; }
+  }
+  return { g, auto, boost, color: g?.force || (TC_RANK[auto] ? auto : null), forced: !!g?.force };
+}
+function tcLabel(r) {
+  if (!r) return '';
+  if (r.nc) return 'NC';
+  if (r.special) return { ABS: 'Absent', EXC: 'Excusé', NE: 'Non évalué' }[r.special] || r.special;
+  if (r.color) return TC_COLORS[r.color].l;
+  return r.auto === 'verif' ? 'à vérifier' : r.auto === 'incomplet' ? 'incomplet' : '';
+}
+const tcChip = (color, txt) => `<span class="tc-chip" style="background:${TC_COLORS[color].bg};color:${TC_COLORS[color].fg}">${txt ?? TC_COLORS[color].l}</span>`;
+const tcLetters = g => g && typeof g === 'object' ? ['c1', 'c2', 'c3', 'c4'].map(k => g[k] || '·').join(' ') : '';
+function tcCellHTML(r) {
+  if (r.nc) return stNcCell;
+  if (r.special) return `<span class="muted small">${esc(tcLabel(r))}</span>`;
+  const L = tcLetters(r.g) ? `<small class="tc-l">${tcLetters(r.g)}</small>` : '';
+  if (r.color) return `${tcChip(r.color, TC_COLORS[r.color].l + (r.forced ? ' ✎' : '') + (r.boost ? ' ↑' : ''))}${L}`;
+  if (r.auto === 'verif') return `<span class="tc-verif">à vérifier</span>${L}`;
+  if (r.auto === 'incomplet') return `<span class="muted small">incomplet</span>${L}`;
+  return '<span class="muted">＋</span>';
+}
+function parseLevel(raw, scale) {
+  const t = String(raw).trim().toLowerCase();
+  if (!t) return { v: null };
+  if (['abs', 'absent'].includes(t)) return { v: 'ABS' };
+  if (['exc', 'excusé', 'excuse'].includes(t)) return { v: 'EXC' };
+  if (['ne', '-', 'nr'].includes(t)) return { v: 'NE' };
+  if (scale === 'abcd') return /^[abcd]$/.test(t) ? { v: t.toUpperCase() } : { err: 1 };
+  if (scale === 'color') { const m = { b: 'bleu', bleu: 'bleu', v: 'vert', vert: 'vert', j: 'jaune', jaune: 'jaune', o: 'orange', orange: 'orange' }[t]; return m ? { v: m } : { err: 1 }; }
+  const n = Number(t.replace(',', '.').replace('%', '')); return Number.isFinite(n) && n >= 0 && n <= 100 ? { v: n } : { err: 1 };
+}
+const fmtLevel = v => v == null ? '' : TC_COLORS[v] ? TC_COLORS[v].l : typeof v === 'number' ? String(v).replace('.', ',') : ({ ABS: 'abs', EXC: 'exc', NE: 'ne' }[v] || String(v));
+// Compteur par période, comme École en ligne
+function tcCount(c, i) {
+  const cols = c.columns.filter(col => colPeriod(col) === i);
+  return { s: cols.filter(col => tcTypeOf(col) === 'somm').length, f: cols.filter(col => tcTypeOf(col) === 'form').length };
+}
+const tcCounterHTML = (c, i) => { const n = tcCount(c, i); return `<span class="tag ${n.s ? 'accent' : ''}" title="Comme dans École en ligne">Sommatives ${n.s}/5</span> <span class="tag">Formatives ${n.f}/5</span>`; };
+// Petites pastilles des sommatives d'une période (bulletins)
+function tcDots(c, sid, i) {
+  const r = c.columns.filter(col => col.type === 'grid' && colPeriod(col) === i).sort((a, b) => (a.date || '').localeCompare(b.date || '')).map(col => [col, tcResult(c, col, sid)]);
+  return r.length ? `<div class="tc-dots">${r.map(([col, x]) => x.color ? `<span class="tc-dot" style="background:${TC_COLORS[x.color].bg}" title="${esc(col.unit || '')} ${esc(col.title)} : ${TC_COLORS[x.color].l}"></span>` : `<span class="tc-dot empty" title="${esc(col.title)} : ${esc(tcLabel(x) || 'pas encore évaluée')}"></span>`).join('')}</div>` : '';
+}
 // Semestre de la classe : S1 → 3e période non cotée (NC), S2 → 1re période NC, toute l'année → aucune
 const SEMESTERS = { year: 'Toute l’année', S1: 'Semestre 1', S2: 'Semestre 2' };
 const isNC = (c, i) => (c?.semester === 'S1' && i === 2) || (c?.semester === 'S2' && i === 0);
@@ -738,7 +869,7 @@ const partCounts = (c, i) => !isNC(c, i) && (periodStarted(i) || periodCols(c, i
 function periodPoints(c, sid, i, force) {
   if (ncOf(c, sid, i)) return { got: 0, max: 0, nc: true }; // période non cotée (classe ou élève) : ni évaluations ni participation
   const r = pointsOf(c, sid, periodCols(c, i));
-  if (cpcOn(c) && (force || partCounts(c, i))) {
+  if (cpcOn(c) && (force || partCounts(c, i)) && !(tcOn(c, i) && S.settings.tcPart !== 'note')) {
     const pts = Number(c.cpc.points) || 20;
     r.got += cpcNote(c, sid, i) / (Number(S.settings.cpc.max) || 20) * pts; r.max += pts;
   }
@@ -775,7 +906,7 @@ function valuePct(v, col) {
 }
 // Total des points : points obtenus / points possibles (une pondération multiplie les points de la colonne)
 // Colonne « Remis / non remis » (OK, OK barré) : un simple suivi, jamais compté dans les moyennes
-const colPoints = col => col.type === 'icons' ? 20 : col.type === 'check' ? 0 : Number(col.max) || 0;
+const colPoints = col => col.type === 'grid' || col.type === 'level' || (col.tcType && col.tcType !== 'note') ? 0 : col.type === 'icons' ? 20 : col.type === 'check' ? 0 : Number(col.max) || 0;
 const CHECK_NEXT = { undefined: 'OK', OK: 'NO', NO: undefined };
 const checkHTML = v => v === 'OK' ? '<span class="ok-mark">OK</span>' : v === 'NO' ? '<span class="ok-mark no">OK</span>' : '<span class="muted">·</span>';
 function pointsOf(c, sid, cols) {
@@ -812,12 +943,14 @@ function pctClass(p) {
   return p < pass ? 'g-bad' : p < pass + 10 ? 'g-warn' : 'g-ok';
 }
 function gradeClass(v, col) {
+  if (col?.type === 'grid') return '';
+  if (col?.type === 'level') return TC_COLORS[v] ? 'lv-' + v : { ABS: 'g-abs', EXC: 'g-exc', NE: 'g-ne' }[v] || '';
   if (col?.type === 'check') return v === 'OK' ? 'g-ok' : v === 'NO' ? 'g-bad' : '';
   if (v == null) return '';
   if (typeof v === 'number' || isIcon(v)) return pctClass(valuePct(v, col));
   return { ABS: 'g-abs', EXC: 'g-exc', NE: 'g-ne' }[v] || '';
 }
-const fmtGrade = v => v == null ? '' : v === 'OK' ? 'remis' : v === 'NO' ? 'non remis' : typeof v === 'number' ? String(v).replace('.', ',') : isIcon(v) ? (iconOf(v)?.icon || '?') : ({ ABS: 'abs', EXC: 'exc', NE: 'ne' }[v] || v);
+const fmtGrade = v => v == null ? '' : typeof v === 'object' ? tcLetters(v) + (v.force ? ' (' + TC_COLORS[v.force].l + ')' : '') : TC_COLORS[v] ? TC_COLORS[v].l : v === 'OK' ? 'remis' : v === 'NO' ? 'non remis' : typeof v === 'number' ? String(v).replace('.', ',') : isIcon(v) ? (iconOf(v)?.icon || '?') : ({ ABS: 'abs', EXC: 'exc', NE: 'ne' }[v] || v);
 const fmtOn = (p, scale) => Number.isFinite(p) ? fmtNum(p / 100 * scale) : '–';
 const fmtScaled = p => Number.isFinite(p) ? `${fmtNum(p / 100 * S.settings.scale)}/${S.settings.scale}` : '';
 function parseGrade(raw, max) {
@@ -1108,7 +1241,7 @@ function renderSidebar() {
   drawSearch();
 }
 
-const TABS = [['eleves', 'Élèves'], ['participation', 'Participation'], ['cotes', 'Carnet de cotes'], ['bulletins', 'Bulletins'], ['presences', 'Présences'], ['journal', 'Journal de classe'], ['dacce', 'DAccE']];
+const TABS = [['eleves', 'Élèves'], ['participation', 'Participation'], ['cotes', 'Carnet de cotes'], ['bulletins', 'Bulletins'], ['presences', 'Présences'], ['journal', 'Journal de classe'], ['dacce', 'DAccE'], ['eel', 'École en ligne']];
 function renderMain() {
   const top = $('#topbar'), view = $('#view');
   const menu = `<button class="icon-btn menu-btn" data-act="toggle-side" aria-label="Menu">☰</button>`;
@@ -1131,12 +1264,13 @@ function renderMain() {
   top.innerHTML = `<div class="top-row">${menu}<span class="dot" style="width:12px;height:12px;border-radius:50%;background:${c.color}"></span>
       <h1>${esc(c.name)}${c.subject ? `<small>${esc(c.subject)}</small>` : ''}</h1>
       <button class="btn sm ghost" data-act="search-open" aria-label="Rechercher un élève" title="Rechercher un élève">🔍</button>${c.students.length ? '<button class="btn sm" data-act="draw">🎲 Au hasard</button>' : ''}<button class="btn sm ghost" data-act="edit-class">Modifier</button></div>
-    <nav class="tabs" role="tablist">${TABS.filter(([k]) => k !== 'participation' || cpcOn(c)).map(([k, l]) => `<button class="tab ${S.ui.tab === k ? 'active' : ''}" role="tab" aria-selected="${S.ui.tab === k}" data-act="tab" data-tab="${k}">${l}</button>`).join('')}</nav>`;
+    <nav class="tabs" role="tablist">${TABS.filter(([k]) => (k !== 'participation' || cpcOn(c)) && (k !== 'eel' || c.tc)).map(([k, l]) => `<button class="tab ${S.ui.tab === k ? 'active' : ''}" role="tab" aria-selected="${S.ui.tab === k}" data-act="tab" data-tab="${k}">${l}</button>`).join('')}</nav>`;
   const st = S.ui.studentId && c.students.find(s => s.id === S.ui.studentId);
   if (st) { view.innerHTML = viewStudent(c, st); return; }
   S.ui.studentId = null;
   if (S.ui.tab === 'participation' && !cpcOn(c)) S.ui.tab = 'eleves';
-  view.innerHTML = ({ participation: viewParticipation, eleves: viewStudents, cotes: viewGrades, bulletins: viewBulletins, presences: viewAttendance, journal: viewJournal, dacce: viewDacce }[S.ui.tab] || viewStudents)(c);
+  if (S.ui.tab === 'eel' && !c.tc) S.ui.tab = 'cotes';
+  view.innerHTML = ({ eel: viewEEL, participation: viewParticipation, eleves: viewStudents, cotes: viewGrades, bulletins: viewBulletins, presences: viewAttendance, journal: viewJournal, dacce: viewDacce }[S.ui.tab] || viewStudents)(c);
 }
 
 // ---------- Élèves ----------
@@ -1272,19 +1406,21 @@ function viewGrades(c) {
   const ca = classAvg();
   const avgTitle = { period: `Total ${esc(P[sp]?.name || '')}`, year: 'Année', filter: 'Total (filtre)' }[gradeMode()];
   const pmax = S.settings.cpc.max, ppts = Number(c.cpc.points) || 20;
-  const partHead = showPart ? `<th class="colh" data-act="tab" data-tab="participation" title="Voir la participation"><div class="ct">Participation</div><div class="cm">départ ${S.settings.cpc.base}/${pmax}${ppts !== pmax ? ' · compte /' + ppts : ''}</div><div class="cm">icônes</div></th>` : '';
+  const partHead = showPart ? `<th class="colh" data-act="tab" data-tab="participation" title="Voir la participation"><div class="ct">Participation</div><div class="cm">départ ${S.settings.cpc.base}/${pmax}${ppts !== pmax ? ' · compte /' + ppts : ''}</div><div class="cm">${tcOn(c, sp) && S.settings.tcPart !== 'note' ? 'traces (hors note)' : 'icônes'}</div></th>` : '';
   const partCell = sid => { if (!showPart) return ''; if (stNC(c, sid, sp)) return `<td class="cell">${stNcCell}</td>`; const n = cpcNote(c, sid, sp); return `<td class="cell ${pctClass(n / pmax * 100)}"><button type="button" class="pcell" data-act="cpc-student" data-sid="${sid}">${fmtNum(n)}<small>/${pmax}</small></button></td>`; };
   const partFoot = () => { if (!showPart) return ''; const v = studs.filter(s => !stNC(c, s.id, sp)).map(s => cpcNote(c, s.id, sp)); if (!v.length) return '<td>–</td>'; return `<td>${fmtNum(v.reduce((a, b) => a + b, 0) / v.length)}/${pmax}</td>`; };
   const sus = suspectPartCols(c);
   const susBanner = sus.length ? `<div class="hw no-print" style="margin:0 0 12px;display:flex;gap:10px;align-items:center;flex-wrap:wrap"><span><b>À vérifier :</b> ${sus.map(col => `« ${esc(col.title)} »`).join(', ')} ressemble${sus.length > 1 ? 'nt' : ''} à des points de participation iDoceo (−1, −2…), pas à des évaluations.</span><span class="spacer" style="flex:1"></span><button class="btn sm primary" data-act="convert-part">Convertir en participation</button><button class="btn sm ghost" data-act="keep-cols">Ce sont des évaluations</button></div>` : '';
-  return tb + ncBanner + susBanner + arBanner(c) + `<div class="gt-wrap"><table class="gt">
-    <thead><tr><th class="name">Élève</th>${cols.map(col => `<th class="colh" data-act="edit-col" data-id="${col.id}" title="Modifier"><div class="ct">${esc(col.title)}</div><div class="cm">${fmtShort(col.date)} · ${col.type === 'icons' ? 'icônes' : col.type === 'check' ? 'remis ?' : '/' + fmtNum(col.max, 2)}${col.type !== 'check' && Number(col.weight) !== 1 ? ' · ×' + fmtNum(Number(col.weight), 2) : ''}</div><div class="cm">P${colPeriod(col) + 1}${col.category ? ' · ' + esc(col.category) : ''}</div></th>`).join('')}${partHead}<th>${avgTitle}<div class="cm" style="font-weight:400">sur ${bs}</div></th></tr></thead>
+  const tcBanner = gradeMode() === 'period' && tcOn(c, sp) ? `<div class="hw" style="margin:0 0 12px;display:flex;gap:8px;align-items:center;flex-wrap:wrap"><b>Tronc commun</b> ${tcCounterHTML(c, sp)}<span class="small muted">Sommatives : touchez une case pour la grille A-B-C-D (couleur calculée). Les formatives ne comptent jamais.</span><span class="spacer" style="flex:1"></span><button class="btn sm" data-act="tab" data-tab="eel">École en ligne ▸</button></div>` : '';
+  return tb + ncBanner + tcBanner + susBanner + arBanner(c) + `<div class="gt-wrap"><table class="gt">
+    <thead><tr><th class="name">Élève</th>${cols.map(col => `<th class="colh" data-act="edit-col" data-id="${col.id}" title="Modifier"><div class="ct">${esc(col.title)}</div><div class="cm">${fmtShort(col.date)} · ${col.type === 'grid' ? 'grille A-D' : col.type === 'level' ? LEVEL_SCALES[col.scale] || '' : col.type === 'icons' ? 'icônes' : col.type === 'check' ? 'remis ?' : '/' + fmtNum(col.max, 2)}${!['check', 'grid', 'level'].includes(col.type) && Number(col.weight) !== 1 ? ' · ×' + fmtNum(Number(col.weight), 2) : ''}</div><div class="cm">P${colPeriod(col) + 1}${c.tc && col.tcType ? ` · <b>${TC_SHORT[col.tcType]}</b>${col.unit ? ' ' + col.unit : ''}` : ''}${col.category ? ' · ' + esc(col.category) : ''}</div></th>`).join('')}${partHead}<th>${avgTitle}<div class="cm" style="font-weight:400">sur ${bs}</div></th></tr></thead>
     <tbody>${studs.map((s, ri) => { const avg = rowAvg(c, s.id);
       return `<tr><td class="name"><button class="namebtn" data-act="open-student" data-id="${s.id}">${avatar(s, 'sm')}<span>${nameHTML(s)}</span></button></td>
       ${cols.map((col, ci) => { const v = c.grades[col.id]?.[s.id];
+        if (col.type === 'grid') return `<td class="cell tc-cell"><button type="button" class="gin tc-btn" data-act="tc-grid" data-col="${col.id}" data-sid="${s.id}" data-r="${ri}" data-c="${ci}" aria-label="${esc(studentName(s))} — ${esc(col.title)}">${tcCellHTML(tcResult(c, col, s.id))}</button></td>`;
         if (col.type === 'check') return `<td class="cell ${gradeClass(v, col)}"><button type="button" class="gin check-cell" data-act="toggle-check" data-col="${col.id}" data-sid="${s.id}" data-r="${ri}" data-c="${ci}" aria-label="${esc(studentName(s))} — ${esc(col.title)} : ${v === 'OK' ? 'remis' : v === 'NO' ? 'non remis' : 'pas encore noté'}">${checkHTML(v)}</button></td>`;
         if (col.type === 'icons') return `<td class="cell ${gradeClass(v, col)}"><button type="button" class="gin icon-cell" data-act="pick-icon" data-col="${col.id}" data-sid="${s.id}" data-r="${ri}" data-c="${ci}" aria-label="${esc(studentName(s))} — ${esc(col.title)}">${v == null ? '<span class="muted">＋</span>' : esc(fmtGrade(v))}</button></td>`;
-        return `<td class="cell ${gradeClass(v, col)}"><input class="gin" data-col="${col.id}" data-sid="${s.id}" data-r="${ri}" data-c="${ci}" value="${esc(fmtGrade(v))}" inputmode="decimal" enterkeyhint="next" autocomplete="off" autocorrect="off" aria-label="${esc(studentName(s))} — ${esc(col.title)}"></td>`; }).join('')}
+        return `<td class="cell ${gradeClass(v, col)}"><input class="gin" data-col="${col.id}" data-sid="${s.id}" data-r="${ri}" data-c="${ci}" value="${esc(col.type === 'level' ? fmtLevel(v) : fmtGrade(v))}" ${col.type === 'level' && col.scale !== 'pct' ? 'autocapitalize="characters" placeholder="' + (col.scale === 'color' ? 'B V J O' : 'A B C D') + '"' : ''} inputmode="${col.type === 'level' && col.scale !== 'pct' ? 'text' : 'decimal'}" enterkeyhint="next" autocomplete="off" autocorrect="off" aria-label="${esc(studentName(s))} — ${esc(col.title)}"></td>`; }).join('')}
       ${partCell(s.id)}<td class="avg ${pctClass(avg)}" data-avg="${s.id}">${avgCellHTML(c, s.id)}</td></tr>`; }).join('')}</tbody>
     <tfoot><tr><td class="name">Moyenne de classe</td>${cols.map(col => col.type === 'check' ? `<td data-cavg="${col.id}"><button type="button" class="pcell" style="font-size:13px" data-act="check-all" data-col="${col.id}" title="Marquer OK les élèves sans réponse">${colAvgText(c, col)}</button></td>` : `<td data-cavg="${col.id}">${colAvgText(c, col)}</td>`).join('')}${partFoot()}<td data-gavg>${gradeMode() === 'period' && isNC(c, sp) ? 'NC' : Number.isFinite(ca) ? fmtOn(ca, bs) + '/' + bs : '–'}</td></tr></tfoot>
   </table></div>
@@ -1295,12 +1431,12 @@ function onGradeChange(inp) {
   const col = c.columns.find(x => x.id === inp.dataset.col), sid = inp.dataset.sid;
   if (!col) return;
   const old = c.grades[col.id]?.[sid];
-  const r = parseGrade(inp.value, col.max);
-  if (r.err) { toast('Valeur non reconnue : un nombre, abs, exc ou ne'); inp.value = fmtGrade(old); return; }
+  const lvl = col.type === 'level', r = lvl ? parseLevel(inp.value, col.scale) : parseGrade(inp.value, col.max);
+  if (r.err) { toast(lvl ? `Valeur non reconnue : ${col.scale === 'abcd' ? 'A, B, C ou D' : col.scale === 'color' ? 'B (bleu), V (vert), J (jaune) ou O (orange)' : 'un nombre de 0 à 100'}, abs, exc ou ne` : 'Valeur non reconnue : un nombre, abs, exc ou ne'); inp.value = lvl ? fmtLevel(old) : fmtGrade(old); return; }
   c.grades[col.id] ||= {};
   if (r.v == null) delete c.grades[col.id][sid]; else c.grades[col.id][sid] = r.v;
-  if (typeof r.v === 'number' && r.v > col.max) toast(`Attention : ${fmtGrade(r.v)} dépasse le maximum (${col.max})`);
-  inp.value = fmtGrade(r.v);
+  if (!lvl && typeof r.v === 'number' && r.v > col.max) toast(`Attention : ${fmtGrade(r.v)} dépasse le maximum (${col.max})`);
+  inp.value = lvl ? fmtLevel(r.v) : fmtGrade(r.v);
   inp.parentElement.className = 'cell ' + gradeClass(r.v, col);
   refreshGradeTotals(c, col, sid);
 }
@@ -1324,6 +1460,8 @@ async function convertToPart(c, cols) {
   save(); render(); toast(`${n} point(s) de participation repris · ${cols.length} colonne(s) convertie(s)`);
 }
 function colAvgText(c, col) {
+  if (col.type === 'grid') { const n = {}; for (const s of c.students) { const r = tcResult(c, col, s.id); if (r.color) n[r.color] = (n[r.color] || 0) + 1; } return Object.keys(TC_COLORS).filter(k => n[k]).map(k => `${TC_COLORS[k].l[0]} ${n[k]}`).join(' · ') || '–'; }
+  if (col.type === 'level') { const g = Object.values(c.grades[col.id] || {}).filter(v => v != null && !['ABS', 'EXC', 'NE'].includes(v)); return `${g.length}/${c.students.length}`; }
   if (col.type === 'check') { const g = Object.values(c.grades[col.id] || {}); return `${g.filter(v => v === 'OK').length}/${c.students.length} remis`; }
   const p = colAvg(c, col);
   if (!Number.isFinite(p)) return '–';
@@ -1367,6 +1505,8 @@ function editColumn(col) {
   if (col?._new) delete col._new;
   const sp = selPeriod(), today = todayISO();
   col ||= { title: '', date: sp == null || periodOfDate(today) === sp ? today : (periodStart(sp) || today), max: S.settings.scale, weight: 1, category: '', type: 'number', period: sp };
+  const tcCur = col.tcType ?? (isNew && c.tc && tcOn(c, sp ?? periodOfDate(col.date || today)) ? (col.type === 'check' ? 'devoir' : 'somm') : '');
+  const scaleCur = col.type === 'level' ? col.scale : col.type === 'check' ? 'check' : isNew && tcCur === 'form' ? 'abcd' : (col.type === 'number' && col.tcType ? 'number' : 'abcd');
   const cats = [...new Set(c.columns.map(x => x.category).filter(Boolean))];
   const actions = [];
   if (!isNew) actions.push({ label: 'Supprimer', cls: 'danger left', onClick: async () => {
@@ -1375,25 +1515,46 @@ function editColumn(col) {
   } });
   actions.push({ label: 'Annuler' }, { label: isNew ? 'Créer' : 'Enregistrer', cls: 'primary', onClick: el => {
     const d = formData(el), w = parseFloat(d.weight.replace(',', '.'));
-    const type = ['icons', 'check'].includes(d.type) ? d.type : 'number', max = type === 'icons' ? 100 : type === 'check' ? 1 : parseFloat(d.max.replace(',', '.'));
+    let type = ['icons', 'check'].includes(d.type) ? d.type : 'number';
+    const tct = c.tc ? (d.tcType || '') : (col.tcType || '');
+    if (c.tc && tct) {
+      if (tct === 'somm') { type = 'grid'; if (!d.unit) { toast('Choisissez l’unité (U1 à U4) de la sommative'); return false; } }
+      else if (tct === 'note') type = 'number';
+      else type = d.scale === 'check' ? 'check' : d.scale === 'number' ? 'number' : 'level';
+    }
+    const max = ['grid', 'level'].includes(type) ? (Number(col.max) || 20) : type === 'icons' ? 100 : type === 'check' ? 1 : parseFloat(d.max.replace(',', '.'));
     if (!d.title) { toast('Donnez un titre à l’évaluation'); return false; }
     if (!(max > 0)) { toast('Le maximum doit être supérieur à 0'); return false; }
     if (!isNew && type !== (col.type || 'number') && Object.keys(c.grades[col.id] || {}).length) { toast('Videz d’abord les cotes de cette colonne pour changer son type'); return false; }
     Object.assign(col, { title: d.title, date: d.date, max, weight: w >= 0 ? w : 1, category: d.category, type, period: d.period === '' ? null : +d.period });
+    if (c.tc) { col.tcType = tct; col.unit = d.unit || ''; if (type === 'level') col.scale = LEVEL_SCALES[d.scale] ? d.scale : 'abcd'; else delete col.scale; }
     if (isNew) { col.id = uid(); col.created = Date.now(); c.columns.push(col); }
     save(); renderMain();
   } });
   modal({
     title: isNew ? 'Nouvelle évaluation' : 'Modifier l’évaluation', actions,
     onOpen: el => {
-      const sync = () => { const t = $('[name=type]', el).value; $('#max-field', el).hidden = t !== 'number'; $('[name=weight]', el).closest('.field').hidden = t === 'check'; };
-      $('[name=type]', el).addEventListener('change', sync); sync();
+      const sync = () => {
+        const tct = $('[name=tcType]', el)?.value || '', sc = $('[name=scale]', el)?.value, t = $('[name=type]', el).value;
+        $('[name=type]', el).closest('.field').hidden = !!tct;
+        if ($('#tc-scale', el)) $('#tc-scale', el).hidden = !['form', 'devoir'].includes(tct);
+        const num = tct ? (tct === 'note' || (['form', 'devoir'].includes(tct) && sc === 'number')) : t === 'number';
+        $('#max-field', el).hidden = !num;
+        $('[name=weight]', el).closest('.field').hidden = tct ? tct !== 'note' : t === 'check';
+        const u = $('[name=unit]', el)?.value, cr = $('#tc-crit', el);
+        if (cr) cr.innerHTML = tct === 'somm' && u ? `Critères de la grille (${u}) : ${tcCrit(u).map((x, k) => `<b>C${k + 1}</b> ${esc(x)}${k === 3 ? ' <i>(facultatif)</i>' : ''}`).join(' · ')}` : tct === 'somm' ? 'Choisissez l’unité pour voir les critères.' : tct === 'form' ? 'Une formative ne compte jamais dans la couleur d’une sommative.' : '';
+      };
+      $$('[name=type],[name=tcType],[name=scale],[name=unit]', el).forEach(x => x.addEventListener('change', sync)); sync();
       const att = () => { const k = EPC.comps[+$('#col-comp', el).value - 1]; $('#col-att', el).textContent = k ? `Attendu (${epcLevel(c) === 'S2' ? '2e' : '1re'}) : ${epcAtt(k, epcLevel(c))}` : ''; };
       $('#col-comp', el).addEventListener('change', e => { const n = +e.target.value; const inp = $('[name=category]', el); if (n) inp.value = compLabel(n); else if (/^C[1-8] ·/.test(inp.value)) inp.value = ''; att(); });
       $('#col-ref', el).addEventListener('click', () => showEPC(epcLevel(c), +$('#col-comp', el).value || 0));
       att();
     },
     body: `<label class="field"><span>Titre</span><input class="inp" name="title" value="${esc(col.title)}" placeholder="Ex. Interro conjugaison"></label>
+      ${c.tc ? `<div class="tc-box"><div class="row2"><label class="field"><span>Type (École en ligne)</span><select class="inp" name="tcType"><option value="">— Hors tronc commun (comme avant) —</option>${Object.entries(TC_TYPES).map(([k, l]) => `<option value="${k}" ${tcCur === k ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
+        <label class="field"><span>Unité</span><select class="inp" name="unit"><option value="">—</option>${Object.entries(TC_UNITS).map(([k, l]) => `<option value="${k}" ${col.unit === k ? 'selected' : ''}>${k} – ${esc(l)}</option>`).join('')}</select></label></div>
+        <label class="field" id="tc-scale"><span>Cotation</span><select class="inp" name="scale">${[['abcd', 'A-B-C-D'], ['color', 'Bleu-Vert-Jaune-Orange'], ['pct', '0 à 100'], ['number', 'Cote chiffrée (sur …)'], ['check', 'Remis / non remis (OK)']].map(([k, l]) => `<option value="${k}" ${scaleCur === k ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
+        <div class="small" id="tc-crit" style="margin:-4px 0 6px;color:var(--accent)"></div></div>` : ''}
       <div class="row2"><label class="field"><span>Type de cote</span><select class="inp" name="type"><option value="number" ${!col.type || col.type === 'number' ? 'selected' : ''}>Cote chiffrée</option><option value="check" ${col.type === 'check' ? 'selected' : ''}>Remis / non remis (OK)</option><option value="icons" ${col.type === 'icons' ? 'selected' : ''}>Appréciation par icônes (${S.settings.icons.map(i => i.icon).join(' ')})</option></select></label>
       <label class="field"><span>Période du bulletin</span><select class="inp" name="period"><option value="">Selon la date</option>${S.settings.periods.map((p, i) => `<option value="${i}" ${col.period === i ? 'selected' : ''}>${esc(p.name)}</option>`).join('')}</select></label></div>
       <div class="row3"><label class="field"><span>Date</span><input class="inp" type="date" name="date" value="${esc(col.date)}"></label>
@@ -1415,7 +1576,7 @@ function exportCSV() {
   const opt = isOption(c);
   const lines = [['N°', 'Nom', 'Prénom', ...(opt ? ['Classe'] : []), ...cols.map(col => col.type === 'icons' ? `${col.title} (icônes)` : col.type === 'check' ? `${col.title} (remis)` : `${col.title} (/${col.max})`), ...(cpcOn(c) ? P.map(p => `Participation ${p.name} /${S.settings.cpc.max}`) : []), ...P.map(p => `${p.name} /${bs}`), `Année /${bs}`].map(q).join(';')];
   for (const s of studs) {
-    lines.push([studentNo(s), s.lastName, s.firstName, ...(opt ? [homeClassOf(s, c)] : []), ...cols.map(col => { const v = c.grades[col.id]?.[s.id]; return isIcon(v) ? `${fmtGrade(v)} ${iconOf(v)?.label || ''}` : fmtGrade(v); }),
+    lines.push([studentNo(s), s.lastName, s.firstName, ...(opt ? [homeClassOf(s, c)] : []), ...cols.map(col => { const v = c.grades[col.id]?.[s.id]; if (col.type === 'grid') return tcLabel(tcResult(c, col, s.id)); if (col.type === 'level') return fmtLevel(v); return isIcon(v) ? `${fmtGrade(v)} ${iconOf(v)?.label || ''}` : fmtGrade(v); }),
       ...(cpcOn(c) ? P.map((p, i) => ncOf(c, s.id, i) ? 'NC' : partCounts(c, i) ? String(cpcNote(c, s.id, i)).replace('.', ',') : '') : []),
       ...P.map((p, i) => ncOf(c, s.id, i) ? 'NC' : num(periodAvg(c, s.id, i))), num(annualAvg(c, s.id))].map(q).join(';'));
   }
@@ -1889,6 +2050,110 @@ function conseilMode(btn) {
   });
 }
 
+// ---------- Grille A-B-C-D d'une sommative, pour toute la classe ----------
+function tcGrid(btn) {
+  const c = cls(), col = c.columns.find(x => x.id === btn.dataset.col); if (!col) return;
+  const studs = sortStudents(c.students), crit = tcCrit(col.unit);
+  const row = s => {
+    const r = tcResult(c, col, s.id), raw = c.grades[col.id]?.[s.id], g = raw && typeof raw === 'object' ? raw : {}, special = typeof raw === 'string' ? raw : '';
+    const res = r.nc ? stNcCell : special ? `<span class="muted small">${esc(tcLabel({ special }))}</span>` : r.color ? tcChip(r.color) + (r.forced ? ' <small>forcée</small>' : '') + (r.boost ? ` <small title="La participation relève C1/C4">↑ particip. ${r.boost}</small>` : '') : r.auto === 'verif' ? '<span class="tc-verif">à vérifier : choisissez →</span>' : r.auto === 'incomplet' ? '<span class="muted small">incomplet</span>' : '';
+    return `<tr data-sid="${s.id}" class="${btn.dataset.sid === s.id ? 'tc-focus' : ''}"><td class="nm">${noHTML(s)}<b>${esc(s.lastName)}</b> ${esc(s.firstName)}</td>
+      ${['c1', 'c2', 'c3', 'c4'].map(k => `<td><div class="tc-seg">${['A', 'B', 'C', 'D'].map(L => `<button type="button" class="${g[k] === L ? 'on' : ''}" data-k="${k}" data-l="${L}" ${r.nc ? 'disabled' : ''}>${L}</button>`).join('')}</div></td>`).join('')}
+      <td class="tc-res">${res}</td>
+      <td><select class="inp tc-force" ${r.nc ? 'disabled' : ''}><option value="">${TC_RANK[r.auto] ? 'Auto' : 'Choisir…'}</option>${Object.entries(TC_COLORS).map(([k, v]) => `<option value="${k}" ${g.force === k ? 'selected' : ''}>${v.l}</option>`).join('')}</select></td>
+      <td><select class="inp tc-special" ${r.nc ? 'disabled' : ''}><option value="">—</option>${[['ABS', 'Absent'], ['EXC', 'Excusé'], ['NE', 'Non évalué']].map(([k, l]) => `<option value="${k}" ${special === k ? 'selected' : ''}>${l}</option>`).join('')}</select></td></tr>`;
+  };
+  const setG = (sid, fn) => {
+    c.grades[col.id] ||= {};
+    const cur = c.grades[col.id][sid], g = fn(cur && typeof cur === 'object' ? { ...cur } : {});
+    if (g === null) delete c.grades[col.id][sid];
+    else if (typeof g === 'string') c.grades[col.id][sid] = g;
+    else { for (const k of Object.keys(g)) if (!g[k]) delete g[k]; if (Object.keys(g).length) c.grades[col.id][sid] = g; else delete c.grades[col.id][sid]; }
+    save();
+  };
+  const redraw = (el, sid) => { const tr = $(`tr[data-sid="${sid}"]`, el); if (tr) tr.outerHTML = row(studs.find(s => s.id === sid)); };
+  modal({
+    title: `${col.unit ? col.unit + ' · ' : ''}${col.title} — grille A-B-C-D`, wide: true,
+    body: `<p class="small" style="margin-top:0">${esc(TC_UNITS[col.unit] || 'Unité non choisie')} · ${fmtDate(col.date)}. Touchez une lettre pour chaque critère (retouchez pour effacer). <b>C4</b> est facultatif.</p>
+      <div class="tbl-scroll"><table class="plain tc-grid"><thead><tr><th>Élève</th>${crit.map((x, k) => `<th title="${esc(x)}">C${k + 1}${k === 3 ? ' <i>(fac.)</i>' : ''}<div class="small muted" style="font-weight:400;max-width:150px;white-space:normal">${esc(x)}</div></th>`).join('')}<th>Couleur</th><th>Forcer</th><th>Absent…</th></tr></thead><tbody>${studs.map(row).join('')}</tbody></table></div>
+      <details class="small" style="margin-top:8px"><summary style="cursor:pointer;font-weight:600">Règle de calcul de la couleur</summary>
+        <ul style="margin:6px 0;padding-left:18px"><li><b>Bleu</b> : A à l’un des critères C1-C3 et au moins B aux deux autres (+ au moins B au C4 s’il est évalué).</li><li><b>Vert</b> : au moins B à C1, C2 et C3 (+ au moins C au C4 s’il est évalué).</li><li><b>Jaune</b> : un seul incontournable reste à C.</li><li><b>Orange</b> : plus d’un incontournable insuffisant (C ou D).</li><li><b>À vérifier</b> : cas non prévu (par ex. un seul D) : choisissez la couleur dans « Forcer ».</li>
+        ${col.unit === 'U4' && S.settings.tcPart === 'u4' ? '<li><b>↑ particip.</b> : en U4, la participation peut relever C1 et C4, uniquement au bénéfice de l’élève.</li>' : ''}<li>Vous pouvez toujours forcer la couleur (validation d’un critère sur base des traces, au bénéfice de l’élève).</li></ul></details>`,
+    onOpen: el => {
+      $('.modal', el)?.classList.add('xwide');
+      setTimeout(() => $('tr.tc-focus', el)?.scrollIntoView({ block: 'center' }), 30);
+      el.addEventListener('click', e => {
+        const b = e.target.closest('.tc-seg button'); if (!b) return;
+        const sid = b.closest('tr').dataset.sid;
+        setG(sid, g => { g[b.dataset.k] = g[b.dataset.k] === b.dataset.l ? '' : b.dataset.l; return g; });
+        redraw(el, sid);
+      });
+      el.addEventListener('change', e => {
+        const sel = e.target, tr = sel.closest('tr'); if (!tr) return; const sid = tr.dataset.sid;
+        if (sel.classList.contains('tc-force')) setG(sid, g => { g.force = sel.value; return g; });
+        if (sel.classList.contains('tc-special')) setG(sid, g => sel.value || (Object.keys(g).length ? g : null));
+        redraw(el, sid);
+      });
+    },
+    onClose: () => { const y = $('#view').scrollTop; renderMain(); $('#view').scrollTop = y; },
+    actions: [{ label: 'Terminer', cls: 'primary' }]
+  });
+}
+
+// ---------- Export « École en ligne » ----------
+const copyStore = new Map();
+function copyText(txt, what) {
+  const n = txt ? txt.split('\n').length : 0, ok = () => toast(`Copié : ${what} (${n} ligne${n > 1 ? 's' : ''}) — collez dans École en ligne`);
+  if (navigator.clipboard?.writeText) navigator.clipboard.writeText(txt).then(ok, () => fallback());
+  else fallback();
+  function fallback() { const ta = document.createElement('textarea'); ta.value = txt; ta.style.position = 'fixed'; ta.style.opacity = '0'; document.body.append(ta); ta.select(); try { document.execCommand('copy'); ok(); } catch { toast('Copie impossible : sélectionnez le texte à la main'); } ta.remove(); }
+}
+function eelTasks(c, i) {
+  const P = S.settings.periods, studs = sortStudents(c.students);
+  const tasks = c.columns.filter(col => colPeriod(col) === i).sort((a, b) => (a.date || '').localeCompare(b.date || '') || (a.created || 0) - (b.created || 0)).map(col => {
+    const typ = tcTypeOf(col);
+    const val = s => {
+      if (ncOf(c, s.id, i)) return 'NC';
+      if (col.type === 'grid') return tcLabel(tcResult(c, col, s.id));
+      const v = c.grades[col.id]?.[s.id];
+      if (col.type === 'level') return v === 'ABS' ? 'Absent' : fmtLevel(v);
+      if (col.type === 'check') return v === 'OK' ? 'OK' : v === 'NO' ? 'Non remis' : '';
+      return v === 'ABS' ? 'Absent' : fmtGrade(v);
+    };
+    return { id: col.id, typ, unit: col.unit || '', date: col.date || '', title: col.title, sur: col.type === 'number' ? fmtNum(col.max, 2) : '', guess: !col.tcType, vals: studs.map(val) };
+  });
+  const mode = S.settings.tcPart;
+  if (cpcOn(c) && mode !== 'u4') {
+    const end = P[i]?.end || todayISO();
+    tasks.push({ id: 'part', typ: mode === 'note' ? 'note' : 'somm', unit: mode === 'somm' ? 'U4' : '', date: end, title: 'Participation', sur: mode === 'note' ? String(S.settings.cpc.max) : '', part: true,
+      vals: studs.map(s => ncOf(c, s.id, i) ? 'NC' : mode === 'note' ? fmtNum(cpcNote(c, s.id, i)) : TC_COLORS[partColor(cpcNote(c, s.id, i))].l) });
+  }
+  return tasks;
+}
+function viewEEL(c) {
+  const P = S.settings.periods, from = Number(S.settings.tcFrom) || 0, cur = periodOfDate(todayISO());
+  let i = Number.isInteger(S.ui.eelPeriod) ? S.ui.eelPeriod : Math.max(from, cur); if (i < 0 || i >= P.length) i = Math.max(from, cur);
+  const studs = sortStudents(c.students), tasks = eelTasks(c, i);
+  copyStore.clear();
+  const cp = (id, label, arr) => { copyStore.set(id, { label, txt: arr.join('\n') }); return `<button type="button" class="btn sm ghost eel-copy" data-act="copy-col" data-id="${id}" title="Copier ${esc(label)}">📋 Copier</button>`; };
+  const fmtD = d => d ? fmtDate(d, { day: '2-digit', month: '2-digit', year: 'numeric' }) : '';
+  const valCls = v => ({ Bleu: 'bleu', Vert: 'vert', Jaune: 'jaune', Orange: 'orange' }[v]);
+  const tb = `<div class="toolbar">${P.map((p, k) => `<button class="chip ${k === i ? 'active' : ''}" data-act="eel-period" data-p="${k}">${esc(p.name)}${k === cur ? ' (en cours)' : ''}${k < from ? ' · hors tronc commun' : ''}</button>`).join('')}</div>
+    <div class="toolbar">${tcCounterHTML(c, i)}<span class="spacer"></span><button class="btn sm" data-act="swap-names" title="Si les prénoms sont rangés dans la case « Nom »">⇄ Inverser nom / prénom</button></div>`;
+  if (!tcOn(c, i)) return tb + `<div class="empty"><h2>${esc(P[i].name)} : hors tronc commun</h2><p>Pour cette période, rien ne change : la note sur 20 et la remarque (onglet Bulletins).</p></div>`;
+  const tasksTbl = `<h3 class="section-h">1. Tâches à créer dans École en ligne — ${esc(P[i].name)}</h3>
+    ${tasks.length ? `<div class="tbl-scroll"><table class="plain eel"><thead><tr><th>#</th><th>Type ${cp('t-type', 'les types', tasks.map(x => TC_TYPES[x.typ]))}</th><th>Unité ${cp('t-unit', 'les unités', tasks.map(x => x.unit ? `${x.unit} – ${TC_UNITS[x.unit]}` : ''))}</th><th>Date ${cp('t-date', 'les dates', tasks.map(x => fmtD(x.date)))}</th><th>Titre ${cp('t-title', 'les titres', tasks.map(x => x.title))}</th></tr></thead><tbody>
+      ${tasks.map((x, k) => `<tr><td class="num">${k + 1}</td><td>${esc(TC_TYPES[x.typ])}${x.guess && !x.part ? ' <span class="tag warn" title="Colonne pas encore classée : touchez son titre dans le Carnet de cotes pour choisir son type">à classer</span>' : ''}${x.sur ? ` <span class="muted small">/${esc(x.sur)}</span>` : ''}</td><td>${x.unit ? `<b>${x.unit}</b> <span class="small muted">${esc(TC_UNITS[x.unit])}</span>` : (x.typ === 'somm' ? '<span class="tag bad">unité ?</span>' : '<span class="muted">–</span>')}</td><td>${esc(fmtD(x.date))}</td><td>${esc(x.title)}</td></tr>`).join('')}</tbody></table></div>` : '<p class="muted">Aucune évaluation sur cette période. Créez-les dans le Carnet de cotes (＋ Évaluation).</p>'}
+    ${S.settings.tcPart === 'u4' && cpcOn(c) ? '<p class="small muted">Participation : mode « traces pour l’U4 » (pas de tâche à créer ; elle peut relever C1 et C4 des sommatives U4). Réglages ▸ Tronc commun pour changer.</p>' : ''}`;
+  const res = tasks.length ? `<h3 class="section-h">2. Résultats par élève <span class="small muted" style="font-weight:400">— triés par nom de famille, comme dans École en ligne</span></h3>
+    <p class="small muted" style="margin-top:0">Vérifiez que le 1er élève est le même que dans École en ligne : <b>${esc(studs[0] ? studs[0].lastName.toUpperCase() + ' ' + studs[0].firstName : '')}</b>. Si les prénoms apparaissent à la place des noms, touchez « ⇄ Inverser nom / prénom ». Le bouton « 📋 Copier » d’une colonne copie ses valeurs dans l’ordre des élèves.</p>
+    <div class="tbl-scroll"><table class="plain eel eel-res"><thead><tr><th>N°</th><th>Nom ${cp('r-nom', 'les noms', studs.map(s => s.lastName))}</th><th>Prénom ${cp('r-prenom', 'les prénoms', studs.map(s => s.firstName))}</th>
+      ${tasks.map((x, k) => `<th><div>${k + 1}. ${esc(x.title)}</div><div class="small muted" style="font-weight:400">${TC_SHORT[x.typ]}${x.unit ? ' · ' + x.unit : ''}</div>${cp('v-' + x.id, '« ' + x.title + ' »', x.vals)}</th>`).join('')}</tr></thead>
+      <tbody>${studs.map((s, r) => `<tr><td class="num">${r + 1}</td><td><b>${esc(s.lastName)}</b></td><td>${esc(s.firstName)}</td>${tasks.map(x => { const v = x.vals[r]; return `<td>${valCls(v) ? tcChip(valCls(v)) : v === 'à vérifier' ? '<span class="tc-verif">à vérifier</span>' : esc(v || '')}</td>`; }).join('')}</tr>`).join('')}</tbody></table></div>
+    ${tasks.some(x => x.vals.includes('à vérifier')) ? '<p class="small"><span class="tc-verif">à vérifier</span> : cas non prévu par la règle officielle — ouvrez la sommative dans le Carnet de cotes et choisissez la couleur (« Forcer »).</p>' : ''}` : '';
+  return tb + tasksTbl + res;
+}
+
 // ---------- Impression du carnet de cotes ----------
 function printGrades() {
   const c0 = cls(), P = S.settings.periods, sp = selPeriod();
@@ -1926,7 +2191,7 @@ function printGradesHTML(c, per, opt) {
   const nCols = groups.reduce((n, g) => n + g.cols.length + (part ? 1 : 0) + 1, 0) + (opt.blank ? 6 : 0) + (multi ? 1 : 0);
   const fs = nCols > 30 ? 8 : nCols > 22 ? 9 : nCols > 14 ? 10 : 11;
   const pAvg = (sid, i) => periodAvg(c, sid, i, !multi);
-  const cell = (col, v) => col.type === 'check' ? (v === 'OK' ? 'OK' : v === 'NO' ? '<span class="no">✗</span>' : '') : esc(fmtGrade(v));
+  const cell = (col, v, sid) => col.type === 'grid' ? esc(tcLabel(tcResult(c, col, sid))) : col.type === 'level' ? esc(fmtLevel(v)) : col.type === 'check' ? (v === 'OK' ? 'OK' : v === 'NO' ? '<span class="no">✗</span>' : '') : esc(fmtGrade(v));
   const th = (txt, sub, k = '') => `<th class="rot ${k}"><div>${txt}${sub ? `<br><span style="font-weight:400">${sub}</span>` : ''}</div></th>`;
   const avgOf = arr => { const v = arr.filter(Number.isFinite); return v.length ? v.reduce((a, b) => a + b, 0) / v.length : NaN; };
   const blanks = tag => opt.blank ? `<${tag}></${tag}>`.repeat(6) : '';
@@ -1934,7 +2199,7 @@ function printGradesHTML(c, per, opt) {
     + (part ? th('Participation', `/${pmax}`) : '') + th(`Total ${esc(P[g.i].name)}`, `/${bs}`, 'tot')).join('')
     + (opt.blank ? '<th class="rot"><div>&nbsp;</div></th>'.repeat(6) : '') + (multi ? th('Année', `/${bs}`, 'yr') : '');
   const row = (s, n) => `<tr><td>${n}</td><td class="nm">${esc(s.lastName)} ${esc(s.firstName)}${homeClassOf(s, c) ? ` <b>(${esc(homeClassOf(s, c))})</b>` : ''}</td>`
-    + groups.map(g => g.cols.map(col => `<td>${cell(col, c.grades[col.id]?.[s.id])}</td>`).join('')
+    + groups.map(g => g.cols.map(col => `<td>${cell(col, c.grades[col.id]?.[s.id], s.id)}</td>`).join('')
       + (part ? `<td>${ncOf(c, s.id, g.i) ? 'NC' : multi && !partCounts(c, g.i) ? '–' : fmtNum(cpcNote(c, s.id, g.i))}</td>` : '') + `<td class="tot">${ncOf(c, s.id, g.i) ? 'NC' : fmtOn(pAvg(s.id, g.i), bs)}</td>`).join('')
     + blanks('td') + (multi ? `<td class="yr">${fmtOn(annualAvg(c, s.id), bs)}</td>` : '') + '</tr>';
   const foot = `<tr><td></td><td class="nm">Moyenne de classe</td>` + groups.map(g => g.cols.map(col => `<td>${esc(colAvgText(c, col))}</td>`).join('')
@@ -2012,7 +2277,7 @@ function viewBulletins(c) {
   if (!studs.length) return tb + `<div class="empty"><h2>Pas encore d’élèves</h2></div>`;
   const cell = (p, sub = '') => `<td class="num ${pctClass(p)}"><b>${fmtOn(p, bs)}</b>${Number.isFinite(p) ? `<small class="muted"> /${bs}</small>` : ''}${sub}</td>`;
   const rows = studs.map(s => ({ s, per: P.map((p, i) => periodAvg(c, s.id, i)), part: P.map((p, i) => cpcOn(c) && partCounts(c, i) ? cpcNote(c, s.id, i) : null), year: annualAvg(c, s.id) }));
-  const partSub = (n, i, s) => { if (stNC(c, s.id, i)) return ''; const r = periodPoints(c, s.id, i); return r.max ? `<div class="small muted">${fmtPtsTotal(r)}${n == null ? '' : ` · particip. ${fmtNum(n)}/${S.settings.cpc.max}`}</div>` : ''; };
+  const partSub = (n, i, s) => { if (stNC(c, s.id, i)) return ''; if (tcOn(c, i)) { const r = periodPoints(c, s.id, i); return (r.max ? `<div class="small muted">${fmtPtsTotal(r)}</div>` : '') + tcDots(c, s.id, i); } const r = periodPoints(c, s.id, i); return r.max ? `<div class="small muted">${fmtPtsTotal(r)}${n == null ? '' : ` · particip. ${fmtNum(n)}/${S.settings.cpc.max}`}</div>` : ''; };
   const mean = arr => { const v = arr.filter(Number.isFinite); return v.length ? v.reduce((a, b) => a + b, 0) / v.length : NaN; };
   let start = '';
   const head = P.map((p, i) => { const r = `${start ? 'du ' + fmtShort(start) + ' ' : ''}au ${fmtShort(p.end)}`; start = p.end ? addDays(p.end, 1) : ''; return `<th class="num">${esc(p.name)}<div class="small muted" style="font-weight:400">${r} · ${isNC(c, i) ? 'non cotée' : periodCols(c, i).length + ' éval.'}</div></th>`; }).join('');
@@ -2493,7 +2758,7 @@ function editClass(c) {
     if (!d.name) { toast('Donnez un nom à la classe'); return false; }
     const pts = parseFloat(String(d.points).replace(',', '.'));
     if (color !== c.color) c.colorUser = color !== groupColor({ name: d.name });
-    Object.assign(c, { name: d.name, subject: d.subject, color, level: d.level || '', archived: !!d.archived, semester: SEMESTERS[d.semester] ? d.semester : 'year' });
+    Object.assign(c, { name: d.name, subject: d.subject, color, level: d.level || '', archived: !!d.archived, semester: SEMESTERS[d.semester] ? d.semester : 'year', tc: !!d.tc });
     if (!c.colorUser) c.color = groupColor(c) || c.color;
     c.cpc = { ...c.cpc, enabled: !!d.cpcOn, userSet: !d.cpcOn, points: pts > 0 ? pts : 20 };
     if (isNew) { Object.assign(c, normalize({ classes: [{ ...c, id: uid() }] }).classes[0]); S.classes.push(c); S.ui.classId = c.id; S.ui.tab = 'eleves'; S.ui.view = 'class'; }
@@ -2507,6 +2772,7 @@ function editClass(c) {
       <label class="field"><span>Semestre</span><select class="inp" name="semester">${Object.entries(SEMESTERS).map(([k, l]) => `<option value="${k}" ${(c.semester || 'year') === k ? 'selected' : ''}>${l}${k === 'S1' ? ' (3e période NC)' : k === 'S2' ? ' (1re période NC)' : ''}</option>`).join('')}</select></label>
       <div class="field"><span>Couleur</span><div class="swatches">${COLORS.map(col => `<label><input type="radio" name="color" value="${col}" ${col === c.color ? 'checked' : ''}><span style="background:${col}"></span></label>`).join('')}</div></div>
       <label class="check"><input type="checkbox" name="archived" ${c.archived ? 'checked' : ''}> Classe terminée (archivée en bas de la liste, toujours consultable)</label>
+      <label class="check"><input type="checkbox" name="tc" ${c.tc ? 'checked' : ''}> <b>Tronc commun</b> (EPC) : évaluations par unités (U1-U4), sommatives en couleurs, export École en ligne</label>
       <label class="check"><input type="checkbox" name="cpcOn" ${c.cpc?.enabled ? 'checked' : ''}> Coter la participation avec les icônes (départ à ${S.settings.cpc.base}/${S.settings.cpc.max} à chaque période)</label>
       <label class="field"><span>La participation compte pour … points dans le total de la période</span><input class="inp" name="points" inputmode="decimal" value="${esc(c.cpc?.points ?? 20)}"></label>
       <p class="small muted" style="margin-top:-4px">Exemple : participation 16/20, devoir 7/10 et recherche 15/20 → (16 + 7 + 15) / (20 + 10 + 20) = 38/50 = 15,2/20.</p>`
@@ -3025,6 +3291,13 @@ function viewSettings() {
       <div class="row2"><label class="field"><span>Moyennes affichées sur</span><select class="inp" data-setting="scale">${[10, 20, 50, 100].map(n => `<option value="${n}" ${+st.scale === n ? 'selected' : ''}>/${n}</option>`).join('')}</select></label>
       <label class="field"><span>Seuil de réussite (%)</span><input class="inp" data-setting="pass" inputmode="numeric" value="${esc(st.pass)}"></label></div>
       <label class="check"><input type="checkbox" data-setting="absZero" ${st.absZero ? 'checked' : ''}> Compter « abs » comme 0 dans les moyennes</label>
+      <h3 class="section-h">Tronc commun (cours EPC)</h3>
+      <p class="small muted" style="margin-top:0">Classes concernées : case « Tronc commun » dans « Modifier » de chaque classe (cette année : ${S.classes.filter(k => k.tc && !k.archived).map(k => esc(k.name)).join(', ') || 'aucune'}).</p>
+      <label class="field"><span>Le tronc commun s’applique à partir de</span><select class="inp" data-setting="tcFrom">${st.periods.map((p, i) => `<option value="${i}" ${+st.tcFrom === i ? 'selected' : ''}>${esc(p.name)}</option>`).join('')}</select></label>
+      <div class="field"><span>Participation (capital de ${st.cpc.base} + icônes) dans les classes tronc commun</span>${Object.entries(PART_MODES).map(([k, l]) => `<label class="check" style="margin:2px 0"><input type="radio" name="tcPart" data-setting="tcPart" value="${k}" ${st.tcPart === k ? 'checked' : ''}> ${k === 'u4' ? 'a' : k === 'note' ? 'b' : 'c'}) ${esc(l)}</label>`).join('')}</div>
+      <details><summary class="small" style="cursor:pointer;font-weight:600;color:var(--accent)">Noms des critères par unité (renommer)</summary>
+        ${Object.keys(TC_UNITS).map(u => `<div style="margin:8px 0"><b>${u}</b> <span class="small muted">${esc(TC_UNITS[u])}</span>${tcCrit(u).map((x, k) => `<label class="field" style="margin:4px 0"><span>C${k + 1}${k === 3 ? ' (communication, facultatif)' : ''}</span><input class="inp" data-tccrit="${u}:${k}" value="${esc(x)}"></label>`).join('')}</div>`).join('')}
+        <button type="button" class="btn sm" data-act="tc-crit-reset">Remettre les noms officiels</button></details>
       <h3 class="section-h">Périodes de bulletin</h3>
       <label class="field"><span>Bulletins sur</span><select class="inp" data-setting="bulletinScale">${[10, 20, 100].map(n => `<option value="${n}" ${+st.bulletinScale === n ? 'selected' : ''}>/${n}</option>`).join('')}</select></label>
       <div class="toolbar" style="margin:0 0 8px">${closeBtn()}<span class="small muted" style="align-self:center">${S.settings.periods.map((p, i) => `${esc(p.name)} : ${periodStart(i) ? 'du ' + fmtShort(periodStart(i)) + ' ' : ''}au ${p.end ? fmtShort(p.end) : '?'}${i === periodOfDate(todayISO()) ? ' (en cours)' : ''}`).join(' · ')}</span></div>
@@ -3236,6 +3509,10 @@ const A = {
   'print': () => window.print(),
   'print-grades': printGrades,
   'close-period': closePeriod,
+  'tc-crit-reset': () => { S.settings.tcCrit = defaultTcCrit(); save(); const y = $('#view').scrollTop; render(); $('#view').scrollTop = y; toast('Noms officiels des critères rétablis'); },
+  'tc-grid': el => tcGrid(el),
+  'eel-period': el => { S.ui.eelPeriod = +el.dataset.p; save(); renderMain(); },
+  'copy-col': el => { const x = copyStore.get(el.dataset.id); if (x) copyText(x.txt, x.label); },
   'conseil': el => conseilMode(el),
   'att-shift': el => { S.ui.attDate = addDays(S.ui.attDate || todayISO(), +el.dataset.n, S.settings.skipWeekend); save(); renderMain(); },
   'att-today': () => { S.ui.attDate = todayISO(); save(); renderMain(); },
@@ -3339,8 +3616,13 @@ document.addEventListener('change', e => {
   }
   if (t.dataset.setting) {
     const k = t.dataset.setting;
-    S.settings[k] = t.type === 'checkbox' ? t.checked : ['scale', 'pass', 'bulletinScale'].includes(k) ? (Number(t.value) || defaultState().settings[k]) : t.value.trim();
+    if (t.type === 'radio' && !t.checked) return;
+    S.settings[k] = t.type === 'checkbox' ? t.checked : k === 'tcFrom' ? (Number(t.value) || 0) : ['scale', 'pass', 'bulletinScale'].includes(k) ? (Number(t.value) || defaultState().settings[k]) : t.value.trim();
+    if (k === 'tcFrom' || k === 'tcPart') { save(); const y = $('#view').scrollTop; render(); $('#view').scrollTop = y; return; }
     save(); applyTheme(); renderSidebar(); if (k === 'photoSize') renderMain(); return;
+  }
+  if (t.dataset.tccrit) {
+    const [u, k] = t.dataset.tccrit.split(':'); S.settings.tcCrit[u][+k] = t.value.trim() || defaultTcCrit()[u][+k]; t.value = S.settings.tcCrit[u][+k]; save(); return;
   }
   if (t.dataset.period) {
     const p = S.settings.periods[+t.dataset.period], f = t.dataset.pf;
