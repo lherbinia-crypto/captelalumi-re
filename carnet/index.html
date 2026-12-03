@@ -71,6 +71,16 @@ h1,h2,h3{margin:0;line-height:1.2}
 .st-filter{min-width:180px;flex:1 1 200px;max-width:320px}
 .st-card[hidden]{display:none!important}
 .sem-badge{display:inline-block;font-size:10px;font-weight:700;letter-spacing:.03em;padding:1px 5px;border-radius:6px;margin-left:6px;vertical-align:2px;background:rgba(255,255,255,.16);color:inherit;border:1px solid rgba(255,255,255,.35)}
+.cs-wrap{display:grid;gap:12px}
+.cs-head{display:flex;gap:14px;align-items:center;flex-wrap:wrap}
+.cs-head .nm{font-size:22px;font-weight:700}
+.cs-notes{display:flex;gap:8px;flex-wrap:wrap}
+.cs-notes .kpi{min-width:84px}
+.cs-text{font-size:17px;line-height:1.45;min-height:150px}
+.cs-mic.on{background:var(--bad);color:#fff;border-color:var(--bad);animation:pulse 1.4s infinite}
+@keyframes pulse{50%{opacity:.7}}
+.cs-interim{min-height:20px;font-style:italic;color:var(--muted);font-size:14px}
+.cs-prev{border-left:3px solid var(--line);padding:4px 10px;font-size:14px}
 .tag.nc{background:var(--neutral-soft,#eee);color:var(--muted);font-weight:700}
 .tag.nc.st{background:var(--warn-soft,#fdf0dc);color:var(--warn,#a35b00)}
 .nc-box{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:12px}
@@ -419,8 +429,8 @@ const STATUS = {
   R: { label: 'Retard', short: 'R' },
   J: { label: 'Absence justifiée', short: 'J' }
 };
-const DACCE_TYPES = ['Observation', 'Point fort', 'Difficulté', 'Aménagement raisonnable', 'Remédiation', 'Contact parents', 'Plan individuel (PIA)', 'Orientation', 'Autre'];
-const DACCE_TAG = { 'Point fort': 'ok', 'Difficulté': 'bad', 'Aménagement raisonnable': 'info', 'Remédiation': 'warn', 'Contact parents': 'accent', 'Plan individuel (PIA)': 'info' };
+const DACCE_TYPES = ['Observation', 'Conseil de classe', 'Point fort', 'Difficulté', 'Aménagement raisonnable', 'Remédiation', 'Contact parents', 'Plan individuel (PIA)', 'Orientation', 'Autre'];
+const DACCE_TAG = { 'Conseil de classe': 'accent', 'Point fort': 'ok', 'Difficulté': 'bad', 'Aménagement raisonnable': 'info', 'Remédiation': 'warn', 'Contact parents': 'accent', 'Plan individuel (PIA)': 'info' };
 
 // ---------- Storage (IndexedDB, fallback mémoire) ----------
 const DB = {
@@ -532,7 +542,7 @@ function normalize(st) {
   st.classes = Array.isArray(st.classes) ? st.classes : [];
   st.pendingAR = Array.isArray(st.pendingAR) ? st.pendingAR : [];
   for (const c of st.classes) {
-    c.students ||= []; c.columns ||= []; c.grades ||= {}; c.attendance ||= {}; c.journal ||= []; c.dossier ||= [];
+    c.students ||= []; c.columns ||= []; c.grades ||= {}; c.attendance ||= {}; c.journal ||= []; c.dossier ||= []; c.conseils = Array.isArray(c.conseils) ? c.conseils : [];
     if (!c.colorUser) c.color = groupColor(c) || c.color || COLORS[3]; // couleur choisie à la main = gardée
     c.cpc = { enabled: true, points: 20, events: [], self: {}, over: {}, ...(c.cpc || {}) };
     if (!c.cpc.userSet) c.cpc.enabled = true; // participation dans toutes les classes, sauf si désactivée dans « Modifier »
@@ -578,7 +588,7 @@ document.addEventListener('visibilitychange', () => {
 });
 window.addEventListener('pagehide', () => { if (saveTimer) flush(); });
 
-const APP_VERSION = '34';
+const APP_VERSION = '35';
 const cls = () => S.classes.find(c => c.id === S.ui.classId);
 // Ordre des classes : 1re puis 2e, par lettre (1C, 1D, 1F… 2A, 2B…), les groupes d'option à la fin
 const isOption = c => /option/i.test(c.name || '');
@@ -1790,6 +1800,95 @@ function closePeriod() {
   });
 }
 
+// ---------- Mode « Conseil de classe » : un élève à la fois, dictée ou écoute ----------
+// Remarques sur la classe : c.conseils = [{ id, date, text }] · par élève : note DAccE de type « Conseil de classe » datée du jour
+function conseilNote(c, sid, date) { return c.dossier.find(n => n.sid === sid && n.date === date && n.type === 'Conseil de classe'); }
+function setConseil(c, idx, studs, date, text) {
+  text = text.replace(/[ \t]+\n/g, '\n').trim();
+  if (idx === 0) {
+    let k = c.conseils.find(x => x.date === date);
+    if (!k && text) c.conseils.push(k = { id: uid(), date, text });
+    if (k) { if (text) k.text = text; else c.conseils = c.conseils.filter(x => x !== k); }
+  } else {
+    const sid = studs[idx - 1].id; let n = conseilNote(c, sid, date);
+    if (!n && text) c.dossier.push(n = { id: uid(), sid, date, type: 'Conseil de classe', text, follow: '', attachments: [] });
+    if (n) { if (text) n.text = text; else c.dossier = c.dossier.filter(x => x !== n); }
+  }
+  save();
+}
+function conseilMode(btn) {
+  const c = cls(), studs = sortStudents(c.students), P = S.settings.periods, bs = S.settings.bulletinScale;
+  const date = btn?.dataset?.date || todayISO();
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  let idx = 0, rec = null, listening = false, follow = true;
+  const textOf = i => i === 0 ? (c.conseils.find(x => x.date === date)?.text || '') : (conseilNote(c, studs[i - 1].id, date)?.text || '');
+  const done = () => studs.filter(s => conseilNote(c, s.id, date)).length;
+  const card = el => {
+    const s = idx ? studs[idx - 1] : null, $b = $('.mbody', el);
+    let h = `<div class="cs-wrap"><div class="toolbar" style="margin:0"><button type="button" class="btn" data-cs="-1" ${idx ? '' : 'disabled'}>◀︎</button>
+      <select class="inp" data-cs-jump style="width:auto;flex:1;min-width:160px"><option value="0" ${idx === 0 ? 'selected' : ''}>La classe (remarques générales)</option>${studs.map((x, i) => `<option value="${i + 1}" ${idx === i + 1 ? 'selected' : ''}>${conseilNote(c, x.id, date) ? '✓ ' : ''}${i + 1}. ${esc(studentName(x))}</option>`).join('')}</select>
+      <button type="button" class="btn" data-cs="1" ${idx < studs.length ? '' : 'disabled'}>▶︎</button><span class="small muted">${done()}/${studs.length} élèves notés</span></div>`;
+    if (!s) h += `<div class="cs-head"><span class="av lg" style="background:${c.color};display:grid;place-items:center;color:#fff;font-weight:700">${esc(c.name)}</span><div><div class="nm">${esc(c.name)} — la classe</div><div class="muted">${studs.length} élèves · conseil du ${fmtDate(date, { weekday: 'long', day: 'numeric', month: 'long' })}</div></div></div>`;
+    else {
+      const a = attStats(c, s.id), prev = c.dossier.filter(n => n.sid === s.id && !(n.date === date && n.type === 'Conseil de classe')).sort((x, y) => y.date.localeCompare(x.date)).slice(0, 2);
+      h += `<div class="cs-head">${avatar(s, 'lg')}<div style="flex:1;min-width:200px"><div class="nm">${nameHTML(s)}${s.dacc?.suivi ? ' <span class="tag bad">DAccE</span>' : ''}</div>
+          <div class="cs-notes" style="margin-top:6px">${P.map((p, i) => `<div class="kpi"><b class="${ncOf(c, s.id, i) ? '' : pctClass(periodAvg(c, s.id, i))}" style="background:none!important">${ncOf(c, s.id, i) ? 'NC' : fmtOn(periodAvg(c, s.id, i), bs)}</b><span>${esc(p.name)}</span></div>`).join('')}<div class="kpi"><b>${a.A || 0}</b><span>abs.</span></div><div class="kpi"><b>${a.R || 0}</b><span>ret.</span></div></div></div></div>
+        ${hasAR(s) && (s.ar.liste || []).length ? `<div class="small"><span class="ar-tag">AR</span> ${s.ar.liste.map(esc).join(' · ')}</div>` : ''}
+        ${prev.length ? `<div class="small muted">Dernières observations :</div>${prev.map(n => `<div class="cs-prev"><b>${fmtShort(n.date)}</b> · ${esc(n.type)} — ${esc((n.text || '').slice(0, 160))}${(n.text || '').length > 160 ? '…' : ''}</div>`).join('')}` : ''}`;
+    }
+    h += `<label class="field" style="margin:0"><span>${s ? 'Ce qui est dit au conseil pour cet élève' : 'Remarques sur la classe (ambiance, travail, décisions…)'}</span>
+        <textarea class="inp cs-text" data-cs-text placeholder="Tapez, ou touchez le micro 🎤 du clavier pour dicter${SR ? ', ou « 🎤 Écouter »' : ''}.">${esc(textOf(idx))}</textarea></label>
+      <div class="cs-interim" id="cs-interim"></div>
+      <div class="toolbar" style="margin:0">${SR ? `<button type="button" class="btn cs-mic ${listening ? 'on' : ''}" data-cs-mic>${listening ? '⏹ Arrêter l’écoute' : '🎤 Écouter'}</button>
+        <label class="small" style="display:inline-flex;gap:6px;align-items:center"><input type="checkbox" data-cs-follow ${follow ? 'checked' : ''}> passer à l’élève dont on parle</label>` : '<span class="small muted">Pour dicter : micro 🎤 du clavier de l’iPad.</span>'}
+        <span class="spacer"></span>${idx < studs.length ? '<button type="button" class="btn primary" data-cs="1">Élève suivant ▶︎</button>' : ''}</div>
+      ${SR ? '<p class="small muted" style="margin:0">« Écouter » utilise la reconnaissance vocale de l’iPad (service d’Apple). Demandez l’accord du conseil avant d’écouter ; relisez ensuite ce qui a été noté.</p>' : ''}</div>`;
+    $b.innerHTML = h;
+  };
+  const keep = el => { const ta = $('[data-cs-text]', el); if (ta) setConseil(c, idx, studs, date, ta.value); };
+  const go = (el, i) => { keep(el); idx = Math.max(0, Math.min(studs.length, i)); card(el); $('.mbody', el).scrollTop = 0; };
+  const append = (el, txt) => {
+    txt = txt.trim(); if (!txt) return;
+    if (follow && studs.length) {
+      const who = guessStudent(txt, studs);
+      if (who && studs[idx - 1] !== who) go(el, studs.indexOf(who) + 1);
+    }
+    const ta = $('[data-cs-text]', el); if (!ta) return;
+    ta.value = (ta.value.trim() ? ta.value.trim() + (/[.!?]$/.test(ta.value.trim()) ? ' ' : '. ') : '') + txt[0].toUpperCase() + txt.slice(1);
+    setConseil(c, idx, studs, date, ta.value);
+  };
+  const startRec = el => {
+    rec = new SR(); rec.lang = 'fr-BE'; rec.continuous = true; rec.interimResults = true;
+    rec.onresult = e => {
+      let interim = '';
+      for (let k = e.resultIndex; k < e.results.length; k++) { const r = e.results[k]; if (r.isFinal) append(el, r[0].transcript); else interim += r[0].transcript; }
+      const it = $('#cs-interim', el); if (it) it.textContent = interim ? '… ' + interim : '';
+    };
+    rec.onerror = e => { if (e.error === 'not-allowed' || e.error === 'service-not-allowed') { listening = false; toast('Micro refusé : autorisez le micro pour ce site dans Réglages de l’iPad'); card(el); } };
+    rec.onend = () => { if (listening) { try { rec.start(); } catch {} } };
+    try { rec.start(); listening = true; } catch { listening = false; toast('Écoute impossible ici : utilisez le micro du clavier'); }
+  };
+  const stopRec = () => { listening = false; try { rec?.stop(); } catch {} rec = null; };
+  modal({
+    title: `🗣 Conseil de classe — ${c.name}`, wide: true,
+    onOpen: el => {
+      card(el);
+      el.addEventListener('click', e => {
+        const b = e.target.closest('[data-cs],[data-cs-mic]'); if (!b) return;
+        if (b.dataset.cs) go(el, idx + +b.dataset.cs);
+        else { if (listening) stopRec(); else startRec(el); card(el); }
+      });
+      el.addEventListener('change', e => {
+        if (e.target.matches('[data-cs-jump]')) go(el, +e.target.value);
+        if (e.target.matches('[data-cs-follow]')) follow = e.target.checked;
+      });
+      el.addEventListener('input', e => { if (e.target.matches('[data-cs-text]')) setConseil(c, idx, studs, date, e.target.value); });
+    },
+    onClose: () => { stopRec(); renderMain(); },
+    actions: [{ label: 'Terminer', cls: 'primary', onClick: el => { keep(el); toast(`Conseil de classe enregistré : ${done()} élève(s) noté(s)`); } }]
+  });
+}
+
 // ---------- Impression du carnet de cotes ----------
 function printGrades() {
   const c0 = cls(), P = S.settings.periods, sp = selPeriod();
@@ -1909,7 +2008,7 @@ function drawStudent() {
 function viewBulletins(c) {
   const P = S.settings.periods, bs = S.settings.bulletinScale, studs = sortStudents(c.students);
   const tb = `<div class="toolbar"><span class="muted small">Note de période sur ${bs} = total des points de la période (points obtenus ÷ points possibles)${cpcOn(c) ? `, participation comprise (elle compte pour ${Number(c.cpc.points) || 20} points)` : ''}. L’année est la moyenne des périodes cotées${c.semester !== 'year' ? ` (${SEMESTERS[c.semester].toLowerCase()} : ${c.semester === 'S1' ? esc(P[2]?.name || '3e période') : esc(P[0]?.name || '1re période')} NC)` : ''}${P.some(p => Number(p.weight) !== 1) ? ' (pondérées : ' + P.map(p => '×' + fmtNum(Number(p.weight), 2)).join(', ') + ')' : ''}. Touchez la note d’un élève pour le mettre <b>NC</b> (non coté : absences, travaux pas remis…). Dates et pondérations dans Réglages.</span>
-    <span class="spacer"></span>${closeBtn()}<button class="btn sm" data-act="export-csv">Exporter (CSV)</button><button class="btn sm" data-act="print">Imprimer</button></div>`;
+    <span class="spacer"></span><button class="btn sm" data-act="conseil">🗣 Conseil de classe</button>${closeBtn()}<button class="btn sm" data-act="export-csv">Exporter (CSV)</button><button class="btn sm" data-act="print">Imprimer</button></div>`;
   if (!studs.length) return tb + `<div class="empty"><h2>Pas encore d’élèves</h2></div>`;
   const cell = (p, sub = '') => `<td class="num ${pctClass(p)}"><b>${fmtOn(p, bs)}</b>${Number.isFinite(p) ? `<small class="muted"> /${bs}</small>` : ''}${sub}</td>`;
   const rows = studs.map(s => ({ s, per: P.map((p, i) => periodAvg(c, s.id, i)), part: P.map((p, i) => cpcOn(c) && partCounts(c, i) ? cpcNote(c, s.id, i) : null), year: annualAvg(c, s.id) }));
@@ -2054,11 +2153,12 @@ function viewDacce(c) {
       </tbody></table></div>` : `<div class="empty" style="padding:20px">Aucun élève en suivi DAccE. Ouvrez la fiche d’un élève et cochez « Suivi DAccE ».</div>`}
     ${cand.length ? `<h3 class="section-h">À discuter en concertation ? <span class="muted small" style="font-weight:400">au moins 2 observations, pas encore en suivi</span></h3><div class="files">${cand.map(s => `<button class="chip" data-act="open-dacce" data-id="${s.id}">${esc(studentName(s))} <span class="tag">${c.dossier.filter(n => n.sid === s.id).length} obs.</span></button>`).join('')}</div>` : ''}
     ${arNo.length ? `<h3 class="section-h">Élèves avec aménagements raisonnables <span class="muted small" style="font-weight:400">${arNo.length} pas en suivi (un AR n’implique pas forcément un bilan)</span></h3><div class="files">${arNo.map(s => `<button class="chip" data-act="open-dacce" data-id="${s.id}">${esc(studentName(s))}</button>`).join('')}</div>` : ''}
+    ${c.conseils.length ? `<h3 class="section-h" style="margin-top:24px">Conseils de classe — remarques sur la classe</h3><div class="entries">${[...c.conseils].sort((a, b) => b.date.localeCompare(a.date)).map(k => `<article class="card entry"><div class="entry-h"><div class="ttl">La classe</div><span class="when">${fmtDate(k.date)}</span><button class="btn sm" data-act="conseil" data-date="${k.date}">Reprendre</button></div><div class="body pre">${esc(k.text)}</div></article>`).join('')}</div>` : ''}
     <h3 class="section-h" style="margin-top:24px">Observations</h3>`;
   let list = [...c.dossier].sort((a, b) => b.date.localeCompare(a.date));
   if (S.ui.dacceStudent) list = list.filter(n => n.sid === S.ui.dacceStudent);
   if (S.ui.dacceType) list = list.filter(n => n.type === S.ui.dacceType);
-  const tb = `<div class="toolbar"><button class="btn primary" data-act="new-dacce" ${studs.length ? '' : 'disabled'}>＋ Observation</button>
+  const tb = `<div class="toolbar"><button class="btn primary" data-act="new-dacce" ${studs.length ? '' : 'disabled'}>＋ Observation</button><button class="btn" data-act="conseil" ${studs.length ? '' : 'disabled'}>🗣 Conseil de classe</button>
     <select class="inp" style="width:auto" data-filter="dacceStudent"><option value="">Tous les élèves</option>${studs.map(s => `<option value="${s.id}" ${S.ui.dacceStudent === s.id ? 'selected' : ''}>${esc(studentName(s))}</option>`).join('')}</select>
     <select class="inp" style="width:auto" data-filter="dacceType"><option value="">Tous les types</option>${DACCE_TYPES.map(t => `<option ${S.ui.dacceType === t ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select>
     <span class="spacer"></span><button class="btn sm" data-act="print">Imprimer</button></div>`;
@@ -3136,6 +3236,7 @@ const A = {
   'print': () => window.print(),
   'print-grades': printGrades,
   'close-period': closePeriod,
+  'conseil': el => conseilMode(el),
   'att-shift': el => { S.ui.attDate = addDays(S.ui.attDate || todayISO(), +el.dataset.n, S.settings.skipWeekend); save(); renderMain(); },
   'att-today': () => { S.ui.attDate = todayISO(); save(); renderMain(); },
   'att-goto': el => { S.ui.attDate = el.dataset.d; save(); renderMain(); $('#view').scrollTop = 0; },
