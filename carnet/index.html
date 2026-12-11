@@ -53,6 +53,13 @@ h1,h2,h3{margin:0;line-height:1.2}
 .brand-mark{width:36px;height:36px;border-radius:9px;background:linear-gradient(135deg,#3d7bff,#7a5af8);display:grid;place-items:center;font-weight:700;color:#fff}
 .brand b{display:block;font-size:17px}
 .brand small{color:var(--side-muted);font-size:12px}
+.side-grp{margin-bottom:6px}
+.side-grp-h{padding:8px 10px 4px;font-size:13px;color:var(--side-muted);border-top:1px solid rgba(255,255,255,.1)}
+.side-grp-h b{color:var(--side-text,#fff);font-size:15px}
+.side-sem{display:flex;justify-content:space-between;font-size:12px;color:var(--side-muted);padding:6px 10px 2px 14px;font-weight:600}
+.side-sem b{font-weight:700}
+.side-grp-n{float:right;font-weight:700;color:var(--side-text,#fff)}
+.side-grp-sub{font-size:12px;margin-top:2px}
 .side-h{font-size:12px;text-transform:uppercase;letter-spacing:.08em;color:var(--side-muted);padding:8px 10px 6px}
 .cls-item{display:flex;align-items:center;gap:10px;width:100%;border:0;background:none;text-align:left;padding:10px;border-radius:10px;min-height:48px}
 .cls-item:hover{background:var(--side-2)}
@@ -647,7 +654,7 @@ document.addEventListener('visibilitychange', () => {
 });
 window.addEventListener('pagehide', () => { if (saveTimer) flush(); });
 
-const APP_VERSION = '36';
+const APP_VERSION = '37';
 const cls = () => S.classes.find(c => c.id === S.ui.classId);
 // Ordre des classes : 1re puis 2e, par lettre (1C, 1D, 1F… 2A, 2B…), les groupes d'option à la fin
 const isOption = c => /option/i.test(c.name || '');
@@ -1219,6 +1226,27 @@ document.addEventListener('keydown', e => {
   if (e.key === 'Enter') { const b = $('#side-res button'); if (b) { e.preventDefault(); b.click(); } }
   if (e.key === 'Escape') { searchQ = ''; e.target.value = ''; drawSearch(); }
 });
+// Groupes de la liste des classes, avec le nombre total d'élèves : 1res et 2es (détail par semestre), options
+const semOf = c => c.semester === 'S1' || c.semester === 'S2' ? c.semester : /\bS2\s*$/i.test(c.name || '') ? 'S2' : /\bS1\s*$/i.test(c.name || '') ? 'S1' : '';
+function sideGroups() {
+  const live = sortedClasses().filter(c => !c.archived), groups = [];
+  const nOf = list => list.reduce((n, c) => n + c.students.length, 0);
+  const add = (label, classes, split) => {
+    if (!classes.length) return;
+    let parts = [{ label: '', classes }];
+    if (split) {
+      const s1 = classes.filter(c => semOf(c) === 'S1'), s2 = classes.filter(c => semOf(c) === 'S2'), other = classes.filter(c => !semOf(c));
+      if (s1.length || s2.length) parts = [{ label: '1<sup>er</sup> semestre', classes: s1 }, { label: '2<sup>e</sup> semestre', classes: s2 }, { label: 'Toute l’année', classes: other }].filter(x => x.classes.length).map(x => ({ ...x, n: nOf(x.classes) }));
+    }
+    groups.push({ label, n: nOf(classes), parts });
+  };
+  const lvl = c => isOption(c) ? 'opt' : (String(c.name || '').trim().match(/^(\d)/) || [])[1] || 'autre';
+  add('1<sup>res</sup>', live.filter(c => lvl(c) === '1'), true);
+  add('2<sup>es</sup>', live.filter(c => lvl(c) === '2'), true);
+  add('Autres classes', live.filter(c => !['1', '2', 'opt'].includes(lvl(c))), true);
+  add('Options', live.filter(c => lvl(c) === 'opt'), false);
+  return groups;
+}
 const semBadge = c => c.semester === 'S1' || c.semester === 'S2' ? `<span class="sem-badge" title="${SEMESTERS[c.semester]}">${c.semester}</span>` : '';
 function renderSidebar() {
   const days = S.settings.lastBackup ? (Date.now() - new Date(S.settings.lastBackup)) / 864e5 : Infinity;
@@ -1227,8 +1255,8 @@ function renderSidebar() {
     <div class="brand"><div class="brand-mark">C</div><div><b>Carnet du prof</b><small>${esc(S.settings.year || S.settings.school || 'Ma classe sur iPad')}</small></div></div>
     <div class="side-search" role="search"><input type="search" id="side-q" placeholder="🔍 Rechercher un élève" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="go" aria-label="Rechercher un élève par son nom" value="${esc(searchQ)}"><div class="side-results" id="side-res"></div></div>
     <div class="side-h">Mes classes</div>
-    ${sortedClasses().filter(c => !c.archived).map(c => `<button class="cls-item ${S.ui.view === 'class' && c.id === S.ui.classId ? 'active' : ''}" style="--dot:${c.color}" data-act="select-class" data-id="${c.id}">
-      <span class="dot"></span><span><span class="nm">${esc(c.name)}${semBadge(c)}</span><span class="sub">${esc(c.subject || '')}${c.subject ? ' · ' : ''}${c.students.length} élève${c.students.length > 1 ? 's' : ''}</span></span></button>`).join('')}
+    ${sideGroups().map(g => `<div class="side-grp"><div class="side-grp-h"><b>${g.label}</b> <span class="side-grp-n">${g.n} élève${g.n > 1 ? 's' : ''}</span></div>${g.parts.map(pt => `${pt.label ? `<div class="side-sem"><span>${pt.label}</span><b>${pt.n} élève${pt.n > 1 ? 's' : ''}</b></div>` : ''}${pt.classes.map(c => `<button class="cls-item ${S.ui.view === 'class' && c.id === S.ui.classId ? 'active' : ''}" style="--dot:${c.color}" data-act="select-class" data-id="${c.id}">
+      <span class="dot"></span><span><span class="nm">${esc(c.name)}${semBadge(c)}</span><span class="sub">${esc(c.subject || '')}${c.subject ? ' · ' : ''}${c.students.length} élève${c.students.length > 1 ? 's' : ''}</span></span></button>`).join('')}`).join('')}</div>`).join('')}
     <button class="side-btn" data-act="new-class">＋ Nouvelle classe</button>
     <button class="side-btn" data-act="import-lists">⬇︎ Importer des classes (Excel)</button>
     <button class="side-btn" data-act="import-idoceo">⬇︎ Importer depuis iDoceo</button>
